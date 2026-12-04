@@ -148,8 +148,9 @@ workloadDefaults: &workloadDefaults
 
   # Container security context. The default runs the app container without root, privilege escalation or
   # Linux capabilities, under the runtime's seccomp profile. runAsNonRoot needs a numeric user: when the image
-  # names its user (USER app), set runAsUser to that user's UID. Set a key to null to remove it, for example
-  # runAsNonRoot: null for an image that must run as root. Map keys merge with these defaults.
+  # names its user (USER app), set runAsUser to that user's UID. Map keys merge with these defaults; to relax one,
+  # set its opposite value, for example runAsNonRoot: false for an image that must run as root. Do not use null: a
+  # wrapper chart's own values.yaml cannot remove a key of this default with null.
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:

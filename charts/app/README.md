@@ -468,7 +468,9 @@ v3.0.0 changes these defaults:
     `runAsGroup`) to the numeric IDs of the image user.
   - Check each image before the upgrade: `docker image inspect -f '{{.Config.User}}' <image>`
     gives the user, and the image's `/etc/passwd` gives its ID.
-  - To keep an image that must run as root, set `securityContext.runAsNonRoot: null`.
+  - To keep an image that must run as root, set `securityContext.runAsNonRoot: false`.
+    Do not use `null`: a null in a wrapper chart's own `values.yaml` does not
+    remove a key of this default.
     For a Job with such an image, set the Job `securityContext`.
   - `capabilities.drop: [ALL]` removes every Linux capability. Review an image
     that needs one, for example to bind a port below 1024 or to change file
@@ -596,7 +598,7 @@ apply once per release.
 | `readinessProbe` | `{}` | Readiness probe. |
 | `livenessProbe` | `{}` | Liveness probe. |
 | `resources` | `{}` | Container resources. Also gives the connection test Pod small fixed resources. |
-| `securityContext` | `{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"runAsNonRoot":true,"seccompProfile":{"type":"RuntimeDefault"}}` | Container security context. Keys merge with the default; `null` removes one. An image with a named user needs a numeric `runAsUser`. See [Upgrade to v3.0.0](#upgrade-to-v300). |
+| `securityContext` | `{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"runAsNonRoot":true,"seccompProfile":{"type":"RuntimeDefault"}}` | Container security context. Keys merge with the default; set the opposite value to relax one, such as `runAsNonRoot: false`. An image with a named user needs a numeric `runAsUser`. See [Upgrade to v3.0.0](#upgrade-to-v300). |
 | `lifecycle` | `{}` | Container lifecycle hooks. |
 
 ### Init & Sidecar Containers

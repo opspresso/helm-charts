@@ -247,13 +247,14 @@ class AppTests(unittest.TestCase):
                 self.assertEqual(pod['containers'][0]['securityContext'], HARDENED)
                 # Pod level stays empty: an injected root container, such as istio-init, must still start.
                 self.assertNotIn('securityContext', pod)
-        # Keys merge with the defaults, and null removes one, for an image that must run as root.
+        # Keys merge with the defaults; an image that must run as root sets runAsNonRoot false. null is not the
+        # documented way: a wrapper chart's own values.yaml cannot remove a subchart default with it.
         def container(values):
             return next(d for d in render(values) if d['kind'] == 'Deployment')['spec']['template']['spec']['containers'][0]
         self.assertEqual(container({'securityContext': {'runAsUser': 1000, 'runAsGroup': 1000}})['securityContext'],
                          {**HARDENED, 'runAsUser': 1000, 'runAsGroup': 1000})
-        context = container({'securityContext': {'runAsNonRoot': None}})['securityContext']
-        self.assertNotIn('runAsNonRoot', context)
+        context = container({'securityContext': {'runAsNonRoot': False}})['securityContext']
+        self.assertIs(context['runAsNonRoot'], False)
         self.assertFalse(context['allowPrivilegeEscalation'])
 
     def test_backend_tls_policy_targets_the_app_service_and_passes_the_v1_schema(self):
