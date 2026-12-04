@@ -5,7 +5,6 @@ aws-ebs-csi-driver https://kubernetes-sigs.github.io/aws-ebs-csi-driver
 aws-efs-csi-driver https://kubernetes-sigs.github.io/aws-efs-csi-driver
 aws-secrets-manager https://aws.github.io/secrets-store-csi-driver-provider-aws
 codecentric https://codecentric.github.io/cluster-overprovisioner
-dashboard https://kubernetes.github.io/dashboard
 datadog https://helm.datadoghq.com
 datahub https://helm.datahubproject.io
 deliveryhero https://charts.deliveryhero.io

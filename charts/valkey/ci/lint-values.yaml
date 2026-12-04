@@ -1,0 +1,3 @@
+# Values for helm lint in CI (.github/workflows/validate.yml). The password key is required.
+passwordSecret:
+  key: LINT_PASSWORD
