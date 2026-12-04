@@ -2,7 +2,7 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: {{ include "app.serviceAccountName" . }}
+  name: {{ include "app.clusterRoleName" . }}
   labels:
     {{- include "app.labels" . | nindent 4 }}
 subjects:
@@ -12,5 +12,5 @@ subjects:
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: {{ include "app.serviceAccountName" . }}
+  name: {{ include "app.clusterRoleName" . }}
 {{- end }}

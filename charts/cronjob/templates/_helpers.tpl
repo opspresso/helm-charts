@@ -79,6 +79,14 @@ helm.sh/chart: {{ include "app.chart" . }}
 {{- end -}}
 
 {{/*
+The name of the ClusterRole and its binding: <namespace>-<fullname>. Cluster-scoped names must not collide when the
+chart is installed with the same name in two namespaces.
+*/}}
+{{- define "app.clusterRoleName" -}}
+{{- printf "%s-%s" (include "app.namespace" .) (include "app.fullname" .) | trunc 253 | trimSuffix "-" -}}
+{{- end -}}
+
+{{/*
 Return the service account name used by the pod.
 */}}
 {{- define "app.serviceAccountName" -}}

@@ -33,23 +33,18 @@ resources: {}
   #   cpu: 100m
   #   memory: 128Mi
 
-irsa:
-  enabled: false
-  statement: []
-    # - resource: "arn:aws:s3:::irsa-sample"
-    #   action:
-    #     - "s3:Get*"
-    #     - "s3:List*"
-
 serviceAccount:
   # Specifies whether a service account should be created
   create: false
-  # Annotations to add to the service account
+  # Annotations to add to the service account, such as the IRSA role:
+  # eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/my-job
   annotations: {}
   # The name of the service account to use.
   # If not set and create is true, a name is generated using the fullname template
   name: ""
 
+# ClusterRole and ClusterRoleBinding <namespace>-<fullname> for the ServiceAccount. Requires
+# serviceAccount.create or serviceAccount.name.
 rbac:
   create: false
   rules: []
@@ -73,8 +68,10 @@ suspend: false
 
 backoffLimit: 0
 
+# Seconds to keep a finished Job; 0 deletes it at once. Unset keeps it.
 # ttlSecondsAfterFinished: 360
 
+# 0 keeps no finished Jobs (or Workflows); null leaves the field to the controller default.
 successfulJobsHistoryLimit: 3
 failedJobsHistoryLimit: 3
 
