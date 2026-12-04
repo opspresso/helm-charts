@@ -3,7 +3,27 @@ entries:
   app:
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.458423592Z"
+    created: "2026-12-04T03:02:23.751041142Z"
+    dependencies:
+    - condition: raw.enabled
+      name: raw
+      repository: https://opspresso.github.io/helm-charts/
+      version: 0.2.5
+    description: One application on Kubernetes with its Service, routing, scaling,
+      configuration and policies
+    digest: f6cfffe4bff294528fc56974adc962fde91f299e44e98086aaf4f4944ff1c26d
+    icon: https://avatars.githubusercontent.com/u/38965494
+    maintainers:
+    - email: me@nalbam.com
+      name: Jungyoul Yu
+    name: app
+    type: application
+    urls:
+    - app-3.0.0.tgz
+    version: 3.0.0
+  - apiVersion: v2
+    appVersion: latest
+    created: "2026-12-04T03:02:23.748708476Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -23,7 +43,7 @@ entries:
     version: 2.8.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.455990934Z"
+    created: "2026-12-04T03:02:23.746356625Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -43,7 +63,7 @@ entries:
     version: 2.7.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.488091232Z"
+    created: "2026-12-04T03:02:23.781608738Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -63,7 +83,7 @@ entries:
     version: v2.6.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.486039455Z"
+    created: "2026-12-04T03:02:23.779652621Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -83,7 +103,7 @@ entries:
     version: v2.5.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.483990402Z"
+    created: "2026-12-04T03:02:23.776659043Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -103,7 +123,7 @@ entries:
     version: v2.4.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.480597353Z"
+    created: "2026-12-04T03:02:23.774814115Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -123,7 +143,7 @@ entries:
     version: v2.3.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.478843057Z"
+    created: "2026-12-04T03:02:23.773038326Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -143,7 +163,7 @@ entries:
     version: v2.2.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.477095445Z"
+    created: "2026-12-04T03:02:23.771158793Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -163,7 +183,7 @@ entries:
     version: v2.1.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.475286346Z"
+    created: "2026-12-04T03:02:23.767749683Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -183,7 +203,7 @@ entries:
     version: v2.0.2
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.472304913Z"
+    created: "2026-12-04T03:02:23.766047423Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -203,7 +223,7 @@ entries:
     version: v2.0.1
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.470548093Z"
+    created: "2026-12-04T03:02:23.764426897Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -223,7 +243,7 @@ entries:
     version: v2.0.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.46879023Z"
+    created: "2026-12-04T03:02:23.762653333Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -243,7 +263,7 @@ entries:
     version: v1.8.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.466975942Z"
+    created: "2026-12-04T03:02:23.759892071Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -262,7 +282,7 @@ entries:
     version: v1.7.1
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.464864053Z"
+    created: "2026-12-04T03:02:23.758420344Z"
     dependencies:
     - condition: raw.enabled
       name: raw
@@ -281,7 +301,7 @@ entries:
     version: v1.7.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.462882659Z"
+    created: "2026-12-04T03:02:23.757005334Z"
     description: A Helm chart for Kubernetes
     digest: 2054e5c4433d016cad4b32d1aec5e7cc197bb21abd38e6f76715a411faf159b2
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -295,7 +315,7 @@ entries:
     version: v1.6.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.46185667Z"
+    created: "2026-12-04T03:02:23.756105242Z"
     description: A Helm chart for Kubernetes
     digest: ad10308ea9cedc20eb02b3ada1bed49fac93d8bace81ec3e05eec31a872103bd
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -309,7 +329,7 @@ entries:
     version: v1.5.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.46094685Z"
+    created: "2026-12-04T03:02:23.755207274Z"
     description: A Helm chart for Kubernetes
     digest: f5fe4b844fd18c2996f3f65b945f999d94c207f00053e18fbcb43cac57903a35
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -323,7 +343,7 @@ entries:
     version: v1.4.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.460099889Z"
+    created: "2026-12-04T03:02:23.754118036Z"
     description: A Helm chart for Kubernetes
     digest: 0bb9ecdaaaa42c36c9c9637491383a9ef6c4ceb4484b51ff0e2b44cb9ebb674b
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -337,7 +357,7 @@ entries:
     version: v1.3.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.459284569Z"
+    created: "2026-12-04T03:02:23.751963145Z"
     description: A Helm chart for Kubernetes
     digest: 8337099ad3a2a57c410b90f94081f07c18577df7e0347a9b82c23151b34909e0
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -352,7 +372,21 @@ entries:
   cronjob:
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.492185019Z"
+    created: "2026-12-04T03:02:23.782126943Z"
+    description: A Helm chart for Kubernetes CronJob and Argo Workflows CronWorkflow
+    digest: 679db5f2e689542db2a33e19eda6fc17c2eb481e9aabbf6235097b25cd9e9c04
+    icon: https://avatars.githubusercontent.com/u/38965494
+    maintainers:
+    - email: me@nalbam.com
+      name: Jungyoul Yu
+    name: cronjob
+    type: application
+    urls:
+    - cronjob-2.0.0.tgz
+    version: 2.0.0
+  - apiVersion: v2
+    appVersion: latest
+    created: "2026-12-04T03:02:23.784900637Z"
     description: A Helm chart for Kubernetes CronJob and Argo Workflows CronWorkflow
     digest: 481251408578229bb27b100372ca095fddb28377a7e79dffa775861f77e33211
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -366,7 +400,7 @@ entries:
     version: v1.2.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.491066605Z"
+    created: "2026-12-04T03:02:23.784430082Z"
     description: A Helm chart for Kubernetes CronJob and Argo Workflows CronWorkflow
     digest: 55915eda23d7780feadf358446fc70d683fa9dfecaf8d8d48210953c55e57e1d
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -380,7 +414,7 @@ entries:
     version: v1.1.2
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.48998944Z"
+    created: "2026-12-04T03:02:23.783904685Z"
     description: A Helm chart for Kubernetes CronJob and Argo Workflows CronWorkflow
     digest: 89cddc17aa00636f9212059f67da1c6a1a2205315d2555bdbd8010bc46b21f49
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -394,7 +428,7 @@ entries:
     version: v1.1.1
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.489513921Z"
+    created: "2026-12-04T03:02:23.783449169Z"
     description: A Helm chart for Kubernetes CronJob and Argo Workflows CronWorkflow
     digest: 3bca86bee6e11330d979f2820f43fdf12ebd846bc1ed566a1d79e4ad027d2d43
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -408,7 +442,7 @@ entries:
     version: v1.1.0
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.489027923Z"
+    created: "2026-12-04T03:02:23.782973254Z"
     description: A Helm chart for Kubernetes CronJob and Argo Workflows CronWorkflow
     digest: 3828d7d7634381ee03192871edb9eaa8cf9f4a4dde2bbd8ff74b514395c20641
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -422,7 +456,7 @@ entries:
     version: v1.0.2
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.488496619Z"
+    created: "2026-12-04T03:02:23.78249785Z"
     description: A Helm chart for Kubernetes
     digest: 1c6387d10faf7bd96da65518374375ef07a08f432ccb855e7db139e4d7e8ec42
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -437,7 +471,23 @@ entries:
   gateway-api-crds:
   - apiVersion: v2
     appVersion: v1.6.3
-    created: "2026-11-25T01:25:25.50560828Z"
+    created: "2026-12-04T03:02:23.803301052Z"
+    description: Kubernetes Gateway API CRDs
+    digest: d656e2c53647a559528fa9526d4af4311c78d582a9a1da459e138d5270638486
+    icon: https://avatars.githubusercontent.com/u/38965494
+    maintainers:
+    - email: me@nalbam.com
+      name: Jungyoul Yu
+    name: gateway-api-crds
+    sources:
+    - https://github.com/kubernetes-sigs/gateway-api
+    type: application
+    urls:
+    - gateway-api-crds-2.0.0.tgz
+    version: 2.0.0
+  - apiVersion: v2
+    appVersion: v1.6.3
+    created: "2026-12-04T03:02:23.796883325Z"
     description: Kubernetes Gateway API CRDs
     digest: 9b91f509f275e9b1ceca3f9bc800967e03b3439093910e70d7c9cdf0536f3a0e
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -453,7 +503,7 @@ entries:
     version: 1.6.3
   - apiVersion: v2
     appVersion: v1.6.1
-    created: "2026-11-25T01:25:25.500193016Z"
+    created: "2026-12-04T03:02:23.791563353Z"
     description: Kubernetes Gateway API CRDs
     digest: e1c45c59e355994153319950407f906a97e439d238b39396b88eb0b699350f70
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -470,7 +520,22 @@ entries:
   postgres:
   - apiVersion: v2
     appVersion: 0.8.6-pg18-trixie
-    created: "2026-11-25T01:25:25.506624751Z"
+    created: "2026-12-04T03:02:23.804876814Z"
+    description: One dedicated PostgreSQL server with the pgvector extension for one
+      application environment
+    digest: 55aeb005e6934ba3b1a76adbda4de459fdd63a4e5913f675094140041b12d1cf
+    icon: https://avatars.githubusercontent.com/u/38965494
+    maintainers:
+    - email: me@nalbam.com
+      name: Jungyoul Yu
+    name: postgres
+    type: application
+    urls:
+    - postgres-2.0.0.tgz
+    version: 2.0.0
+  - apiVersion: v2
+    appVersion: 0.8.6-pg18-trixie
+    created: "2026-12-04T03:02:23.804278289Z"
     description: One dedicated PostgreSQL server with the pgvector extension for one
       application environment
     digest: 207a42fd184662dc73498de91a0b2d67adef9acd5176376acafdb457731b18a7
@@ -485,7 +550,7 @@ entries:
     version: 1.3.0
   - apiVersion: v2
     appVersion: 0.8.6-pg18-trixie
-    created: "2026-11-25T01:25:25.506336516Z"
+    created: "2026-12-04T03:02:23.804011106Z"
     description: One dedicated PostgreSQL server with the pgvector extension for one
       application environment
     digest: b161de72a56a38a42fa5e7ac47792ad34e88d7fa0ef288209597ceaea4076e07
@@ -500,7 +565,7 @@ entries:
     version: 1.2.0
   - apiVersion: v2
     appVersion: 0.8.6-pg18-trixie
-    created: "2026-11-25T01:25:25.506103606Z"
+    created: "2026-12-04T03:02:23.803787085Z"
     description: One dedicated PostgreSQL server with the pgvector extension for one
       application environment
     digest: 0c35000798ba554e4c827156dcd3f94d56b471b33acda1b0e452983ec5410b5f
@@ -515,7 +580,7 @@ entries:
     version: 1.1.0
   - apiVersion: v2
     appVersion: 0.8.6-pg18-trixie
-    created: "2026-11-25T01:25:25.505858773Z"
+    created: "2026-12-04T03:02:23.803559027Z"
     description: One dedicated PostgreSQL server with the pgvector extension for one
       application environment
     digest: e172e4b02eba598a0723892a37ac752217bb3fd6dfdfed94c8417bf9160a2953
@@ -531,10 +596,10 @@ entries:
   raw:
   - apiVersion: v1
     appVersion: 0.2.3
-    created: "2026-11-25T01:25:25.506925479Z"
+    created: "2026-12-04T03:02:23.805463627Z"
     description: A place for all the Kubernetes resources which don't already have
       a home.
-    digest: f10ea5a0379b04f98151479ee3ede78441beb2c5d100e131391fc399780a3fb2
+    digest: 69ecfc79144f8181208eda4ddb4135b134c692c279d464afb2259613bbe53908
     home: https://github.com/opspresso/helm-charts/tree/main/charts/raw
     name: raw
     sources:
@@ -545,7 +610,21 @@ entries:
   tgbs:
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.507406538Z"
+    created: "2026-12-04T03:02:23.805626333Z"
+    description: A Helm chart for Kubernetes
+    digest: 2913386f2171ba7a3b0afb0466723254e10b84384a12c100f5a039b501b378cf
+    icon: https://avatars.githubusercontent.com/u/38965494
+    maintainers:
+    - email: me@nalbam.com
+      name: Jungyoul Yu
+    name: tgbs
+    type: application
+    urls:
+    - tgbs-1.0.2.tgz
+    version: 1.0.2
+  - apiVersion: v2
+    appVersion: latest
+    created: "2026-12-04T03:02:23.806131793Z"
     description: A Helm chart for Kubernetes
     digest: eedc393e8f52d53e6b16056fb44cf98252689d6f7a067d51a3220052c261fc26
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -559,7 +638,7 @@ entries:
     version: v1.0.1
   - apiVersion: v2
     appVersion: latest
-    created: "2026-11-25T01:25:25.507252928Z"
+    created: "2026-12-04T03:02:23.805977113Z"
     description: A Helm chart for Kubernetes
     digest: e506af8547595a3ec683d43102b9bf49f724204585c731bf10cc3f4192e95316
     icon: https://avatars.githubusercontent.com/u/38965494
@@ -572,7 +651,7 @@ entries:
     - tgbs-v1.0.0.tgz
     version: v1.0.0
   - apiVersion: v2
-    created: "2026-11-25T01:25:25.507094679Z"
+    created: "2026-12-04T03:02:23.805813104Z"
     description: A Helm chart for Kubernetes
     digest: 05527500ce54454dd2782dab9d045c4ef9eb2b524043b35715d44b2b76e5a4ad
     icon: https://avatars.githubusercontent.com/u/12152522
@@ -587,7 +666,22 @@ entries:
   valkey:
   - apiVersion: v2
     appVersion: 9.0.7-alpine3.24
-    created: "2026-11-25T01:25:25.508772765Z"
+    created: "2026-12-04T03:02:23.80735323Z"
+    description: One dedicated Valkey server with persistence for one application
+      environment
+    digest: 23d8757fe598d3c36d10b8011aff270f5b3ed0a3e5ffab5776427288be1e0450
+    icon: https://avatars.githubusercontent.com/u/38965494
+    maintainers:
+    - email: me@nalbam.com
+      name: Jungyoul Yu
+    name: valkey
+    type: application
+    urls:
+    - valkey-2.0.0.tgz
+    version: 2.0.0
+  - apiVersion: v2
+    appVersion: 9.0.7-alpine3.24
+    created: "2026-12-04T03:02:23.806841087Z"
     description: One dedicated Valkey server with persistence for one application
       environment
     digest: 4e9a3acd103d5fb896889d045b6090185897f8994ef83e35d83e4e6f9a55847a
@@ -602,7 +696,7 @@ entries:
     version: 1.2.0
   - apiVersion: v2
     appVersion: 9.0.7-alpine3.24
-    created: "2026-11-25T01:25:25.508273524Z"
+    created: "2026-12-04T03:02:23.80661393Z"
     description: One dedicated Valkey server with persistence for one application
       environment
     digest: 05cefc2e36918cfbbc6b52e1350123c603047b289cc2411a0044f5cdcfcc2c41
@@ -617,7 +711,7 @@ entries:
     version: 1.1.0
   - apiVersion: v2
     appVersion: 9.0.7-alpine3.24
-    created: "2026-11-25T01:25:25.50765607Z"
+    created: "2026-12-04T03:02:23.806387033Z"
     description: One dedicated Valkey server with persistence for one application
       environment
     digest: 0c19bfbef620b2d88cf61fdefea614be79044179a2ea165d691ecb88119edc2a
@@ -630,4 +724,4 @@ entries:
     urls:
     - valkey-1.0.0.tgz
     version: 1.0.0
-generated: "2026-11-25T01:25:25.451805097Z"
+generated: "2026-12-04T03:02:23.743612155Z"
