@@ -27,9 +27,10 @@
 {{- fail "StatefulSet replicaCount/autoscaling.maxReplicas must be a non-negative integer." -}}
 {{- end -}}
 {{- $name := include "app.fullname" . -}}
-{{- $lastOrdinal := max 0 (sub (int $replicas) 1) | toString -}}
-{{- if or (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $name)) (gt (add (len $name) 1 (len $lastOrdinal)) 63) -}}
-{{- fail "StatefulSet fullname plus its largest Pod ordinal must be a DNS label of at most 63 characters; shorten fullnameOverride or nameOverride." -}}
+{{- /* Each Pod gets the label controller-revision-hash=<name>-<hash of up to 10 characters>, and a label value has at
+       most 63 characters. 52 characters also leave room for <name>-<ordinal>. */}}
+{{- if or (not (regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $name)) (gt (len $name) 52) -}}
+{{- fail "StatefulSet fullname must be a DNS label of at most 52 characters, so that its Pod revision label fits; shorten fullnameOverride or nameOverride." -}}
 {{- end -}}
 {{- if and $storage.enabled (eq $storage.mode "shared") (gt (int $replicas) 1) (has "ReadWriteOncePod" $storage.accessModes) -}}
 {{- fail "A shared ReadWriteOncePod claim requires one replica; use persistence.mode=perReplica for StatefulSet scaling." -}}

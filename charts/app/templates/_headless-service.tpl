@@ -6,7 +6,8 @@ metadata:
   name: {{ include "app.governingServiceName" . }}
   namespace: {{ include "app.namespace" . }}
   labels:
-    {{- include "app.labels" . | nindent 4 }}
+    {{- /* The ServiceMonitor excludes this component, so the Pods are scraped once, through the client Service. */}}
+    {{- mergeOverwrite (include "app.labels" . | fromYaml) (dict "app.kubernetes.io/component" "headless") | toYaml | nindent 4 }}
   {{- with .Values.controller.statefulSet.headlessService.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}

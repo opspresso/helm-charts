@@ -2,7 +2,7 @@
 import copy
 import subprocess
 import unittest
-from test_app import render
+from test_app import render, selects
 
 
 def state(values=None):
@@ -122,9 +122,19 @@ class StatefulSetTests(unittest.TestCase):
         self.assertEqual(sts['spec']['serviceName'], 'test-app-database-headless')
         self.assertEqual(workload(docs, 'Deployment')['metadata']['name'], 'test-app')
 
+    def test_service_monitor_scrapes_each_pod_once_through_the_client_service(self):
+        docs = render(state({'serviceMonitor': {'enabled': True}, 'additionalLabels': {'app.kubernetes.io/component': 'api'}}))
+        monitor = next(d for d in docs if d['kind'] == 'ServiceMonitor')
+        services = {s['metadata']['name']: s for s in docs if s['kind'] == 'Service'}
+        selected = {name for name, service in services.items() if selects(monitor['spec']['selector'], service['metadata']['labels'])}
+        # Both Services expose the same port; selecting the headless one too doubles every target.
+        self.assertEqual(selected, {'test-app'})
+        self.assertEqual(services['test-app-headless']['metadata']['labels']['app.kubernetes.io/component'], 'headless')
+
     def test_ordinal_hostname_length_is_checked_before_deployment(self):
-        self.assertEqual(workload(render(state({'fullnameOverride': 'a' * 61, 'replicaCount': 10})))['spec']['replicas'], 10)
-        for values in [{'fullnameOverride': 'a' * 62}, {'fullnameOverride': 'a' * 61, 'replicaCount': 11},
+        # Pods carry controller-revision-hash=<name>-<hash of up to 10 characters>; a label value has at most 63.
+        self.assertEqual(workload(render(state({'fullnameOverride': 'a' * 52, 'replicaCount': 10})))['spec']['replicas'], 10)
+        for values in [{'fullnameOverride': 'a' * 53}, {'fullnameOverride': 'a' * 61, 'replicaCount': 10},
                        {'fullnameOverride': 'has.dot'}, {'replicaCount': -1},
                        {'replicaCount': 2, 'persistence': {'enabled': True, 'accessModes': ['ReadWriteOncePod']}}]:
             with self.subTest(values=values), self.assertRaises(subprocess.CalledProcessError):

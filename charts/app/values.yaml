@@ -146,14 +146,21 @@ workloadDefaults: &workloadDefaults
     # limits:
     #   memory: 128Mi
 
-  securityContext: {}
-    # allowPrivilegeEscalation: false
-    # capabilities:
-    #   drop:
-    #   - ALL
-    # readOnlyRootFilesystem: true
-    # runAsNonRoot: true
+  # Container security context. The default runs the app container without root, privilege escalation or
+  # Linux capabilities, under the runtime's seccomp profile. runAsNonRoot needs a numeric user: when the image
+  # names its user (USER app), set runAsUser to that user's UID. Set a key to null to remove it, for example
+  # runAsNonRoot: null for an image that must run as root. Map keys merge with these defaults.
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+      - ALL
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
     # runAsUser: 1000
+    # runAsGroup: 1000
+    # readOnlyRootFilesystem: true
 
   lifecycle: {}
     # preStop:
@@ -417,6 +424,9 @@ workloadDefaults: &workloadDefaults
       gateway:
         selector:
           istio: default-ingress-gateway
+        # The HTTP port of the ingress gateway listener, not the app Service port. The VirtualService sends
+        # the requests to service.port.
+        port: 80
 
     # Gateway API HTTPRoute attached to an existing Gateway.
     httpRoute:
@@ -459,18 +469,24 @@ workloadDefaults: &workloadDefaults
             namespaces:
               from: Same
 
-    # Gateway API BackendTLSPolicy. Requires httpRoute.enabled.
+    # Gateway API BackendTLSPolicy (gateway.networking.k8s.io/v1). Requires httpRoute.enabled.
     backendTLSPolicy:
       enabled: false
       annotations: {}
-      targetRefs:
-        - kind: Service
-          name: http
-          port: 80
-      validation:
-        trust:
-          secret:
-            name: backend-tls-secret
+      # Empty targets the app Service. Items are LocalPolicyTargetReferenceWithSectionName objects.
+      targetRefs: []
+        # - group: ""
+        #   kind: Service
+        #   name: my-app
+        #   sectionName: https
+      # Required when enabled: hostname, and caCertificateRefs or wellKnownCACertificates (not both).
+      validation: {}
+        # hostname: my-app.example.com
+        # caCertificateRefs:
+        #   - group: ""
+        #     kind: ConfigMap
+        #     name: my-app-ca
+        # wellKnownCACertificates: System
 
   # Istio mesh traffic policy for this Service — applies to in-mesh callers, so it
   # is useful without any gateway or routing (e.g. session affinity for a
@@ -630,7 +646,8 @@ jobs: {}
   #   env: []
   #   envFrom: []
   #   resources: {}
-  #   securityContext: {}
+  #   securityContext: {} # Container security context. Defaults to the app securityContext; {} renders none.
+  #   podSecurityContext: {} # Pod security context. Defaults to the app podSecurityContext.
   #   volumes: [] # Pod volumes, such as a ConfigMap with a script.
   #   volumeMounts: []
 

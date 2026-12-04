@@ -16,6 +16,11 @@ spec:
   selector:
     matchLabels:
       {{- include "app.selectorLabels" . | nindent 6 }}
+    {{- /* A StatefulSet's headless Service has the same labels and port; selecting it too scrapes every Pod twice. */}}
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: NotIn
+        values: [headless]
 {{- end }}
 
 {{- end -}}

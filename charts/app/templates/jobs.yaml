@@ -1,6 +1,7 @@
 {{- /*
 Jobs of this release, such as an Argo CD hook that checks a schema or creates a database. The Job name is
-<fullname>-<key in kebab-case>, and the container runs the app image unless the Job sets its own.
+<fullname>-<key in kebab-case>. The container runs the app image, and the Pod and container use the app security
+contexts, unless the Job sets its own.
 */ -}}
 {{- $first := true }}
 {{- $names := dict }}
@@ -62,6 +63,10 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- with (hasKey $job "podSecurityContext" | ternary $job.podSecurityContext $.Values.podSecurityContext) }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- with $job.volumes }}
       volumes:
         {{- toYaml . | nindent 8 }}
@@ -72,11 +77,16 @@ spec:
           {{- with $job.imagePullPolicy }}
           imagePullPolicy: {{ . }}
           {{- end }}
-          {{- range $field := list "command" "args" "env" "envFrom" "resources" "securityContext" "volumeMounts" }}
+          {{- range $field := list "command" "args" "env" "envFrom" "resources" "volumeMounts" }}
           {{- with index $job $field }}
           {{ $field }}:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+          {{- end }}
+          {{- /* The app container's hardening applies to a Job unless the Job sets its own; {} renders none. */}}
+          {{- with (hasKey $job "securityContext" | ternary $job.securityContext $.Values.securityContext) }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
           {{- end }}
 {{- end }}
 {{- end }}

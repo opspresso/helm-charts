@@ -86,16 +86,22 @@ spec:
       env:
 {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- /* Reference the ConfigMap and Secret only when this chart renders them (_configmap.tpl, _secret.tpl): with
+             empty data there is no object, and a reference to it would stop the container from starting. */}}
+      {{- $configmap := and .Values.configmap.enabled .Values.configmap.data }}
+      {{- $secret := and .Values.secret.enabled .Values.secret.data }}
+      {{- $additionalConfigmaps := and .Values.additionalConfigmap.enabled .Values.additionalConfigmap.names }}
+      {{- $additionalSecrets := and .Values.additionalSecret.enabled .Values.additionalSecret.names }}
       {{- if .Values.envFrom }}
       envFrom:
         {{- toYaml .Values.envFrom | nindent 8 }}
-      {{- else if or .Values.configmap.enabled .Values.secret.enabled .Values.externalSecrets.enabled .Values.additionalConfigmap.enabled .Values.additionalSecret.enabled }}
+      {{- else if or $configmap $secret .Values.externalSecrets.enabled $additionalConfigmaps $additionalSecrets }}
       envFrom:
-        {{- if .Values.configmap.enabled }}
+        {{- if $configmap }}
         - configMapRef:
             name: {{ include "app.fullname" . }}
         {{- end }}
-        {{- if .Values.secret.enabled }}
+        {{- if $secret }}
         - secretRef:
             name: {{ include "app.fullname" . }}
         {{- end }}
@@ -106,13 +112,13 @@ spec:
             optional: true
             {{- end }}
         {{- end }}
-        {{- if .Values.additionalConfigmap.enabled }}
+        {{- if $additionalConfigmaps }}
         {{- range .Values.additionalConfigmap.names }}
         - configMapRef:
             name: {{ . }}
         {{- end }}
         {{- end }}
-        {{- if .Values.additionalSecret.enabled }}
+        {{- if $additionalSecrets }}
         {{- range .Values.additionalSecret.names }}
         - secretRef:
             name: {{ . }}

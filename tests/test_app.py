@@ -8,6 +8,9 @@ import yaml
 
 
 CHART = Path(__file__).resolve().parents[1] / 'charts/app'
+# The default container security context of every workload and Job.
+HARDENED = {'allowPrivilegeEscalation': False, 'capabilities': {'drop': ['ALL']}, 'runAsNonRoot': True,
+            'seccompProfile': {'type': 'RuntimeDefault'}}
 
 
 def render(values):
@@ -18,6 +21,50 @@ def render(values):
                                  '--api-versions', 'monitoring.coreos.com/v1',
                                  '-f', str(path)], check=True, capture_output=True, text=True)
     return [doc for doc in yaml.safe_load_all(result.stdout) if doc]
+
+
+def crd_schema(kind):
+    """The openAPIV3Schema of a Gateway API CRD that the gateway-api-crds chart installs."""
+    path = CHART.parent / 'gateway-api-crds/files/standard-install.yaml'
+    for doc in yaml.safe_load_all(path.read_text()):
+        if doc and doc['kind'] == 'CustomResourceDefinition' and doc['spec']['names']['kind'] == kind:
+            return next(v for v in doc['spec']['versions'] if v['storage'])['schema']['openAPIV3Schema']
+    raise AssertionError(kind)
+
+
+def schema_errors(value, schema, path='spec'):
+    """Required fields, types and unknown fields; the API server rejects or drops what this reports."""
+    errors = []
+    kind = schema.get('type')
+    if kind == 'object':
+        if not isinstance(value, dict):
+            return [f'{path}: not an object']
+        errors += [f'{path}.{key}: required' for key in schema.get('required', []) if key not in value]
+        properties = schema.get('properties')
+        for key, item in value.items():
+            if properties is not None and key not in properties:
+                errors.append(f'{path}.{key}: unknown field')
+            elif properties is not None:
+                errors += schema_errors(item, properties[key], f'{path}.{key}')
+    elif kind == 'array':
+        if not isinstance(value, list):
+            return [f'{path}: not an array']
+        for index, item in enumerate(value):
+            errors += schema_errors(item, schema['items'], f'{path}[{index}]')
+    elif kind == 'string' and not isinstance(value, str):
+        errors.append(f'{path}: not a string')
+    return errors
+
+
+def selects(selector, labels):
+    """Whether a label selector with matchLabels and In/NotIn matchExpressions selects the labels."""
+    if any(labels.get(key) != value for key, value in selector.get('matchLabels', {}).items()):
+        return False
+    for expression in selector.get('matchExpressions', []):
+        present = labels.get(expression['key']) in expression['values']
+        if present != (expression['operator'] == 'In'):
+            return False
+    return True
 
 
 class AppTests(unittest.TestCase):
@@ -190,6 +237,59 @@ class AppTests(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             render({'raw': {'enabled': True, 'parentTemplates': ['broken: [']}})
 
+    def test_containers_run_without_root_escalation_or_capabilities_by_default(self):
+        docs = render({'workloads': {'worker': {'service': {'enabled': False}, 'command': ['worker']}}})
+        deployments = [d for d in docs if d['kind'] == 'Deployment']
+        self.assertEqual(len(deployments), 2)
+        for deployment in deployments:
+            with self.subTest(deployment['metadata']['name']):
+                pod = deployment['spec']['template']['spec']
+                self.assertEqual(pod['containers'][0]['securityContext'], HARDENED)
+                # Pod level stays empty: an injected root container, such as istio-init, must still start.
+                self.assertNotIn('securityContext', pod)
+        # Keys merge with the defaults, and null removes one, for an image that must run as root.
+        def container(values):
+            return next(d for d in render(values) if d['kind'] == 'Deployment')['spec']['template']['spec']['containers'][0]
+        self.assertEqual(container({'securityContext': {'runAsUser': 1000, 'runAsGroup': 1000}})['securityContext'],
+                         {**HARDENED, 'runAsUser': 1000, 'runAsGroup': 1000})
+        context = container({'securityContext': {'runAsNonRoot': None}})['securityContext']
+        self.assertNotIn('runAsNonRoot', context)
+        self.assertFalse(context['allowPrivilegeEscalation'])
+
+    def test_backend_tls_policy_targets_the_app_service_and_passes_the_v1_schema(self):
+        validation = {'hostname': 'app.example.com', 'caCertificateRefs': [{'group': '', 'kind': 'ConfigMap', 'name': 'app-ca'}]}
+        routing = {'httpRoute': {'enabled': True}, 'backendTLSPolicy': {'enabled': True, 'validation': validation}}
+        policy = next(d for d in render({'routing': routing}) if d['kind'] == 'BackendTLSPolicy')
+        self.assertEqual(policy['spec']['targetRefs'], [{'group': '', 'kind': 'Service', 'name': 'test-app'}])
+        self.assertEqual(policy['spec']['validation'], validation)
+        self.assertEqual(schema_errors(policy['spec'], crd_schema('BackendTLSPolicy')['properties']['spec']), [])
+        known = {'hostname': 'app.example.com', 'wellKnownCACertificates': 'System'}
+        policy = next(d for d in render({'routing': {**routing, 'backendTLSPolicy': {'enabled': True, 'validation': known}}})
+                      if d['kind'] == 'BackendTLSPolicy')
+        self.assertEqual(policy['spec']['validation'], known)
+        # The schema requires a hostname and exactly one source of trusted certificates.
+        for invalid in ({}, {'hostname': 'app.example.com'}, {**validation, 'wellKnownCACertificates': 'System'}):
+            with self.subTest(validation=invalid), self.assertRaises(subprocess.CalledProcessError):
+                render({'routing': {**routing, 'backendTLSPolicy': {'enabled': True, 'validation': invalid}}})
+
+    def test_generated_env_sources_reference_only_rendered_objects(self):
+        docs = render({'configmap': {'enabled': True}, 'secret': {'enabled': True}})
+        self.assertEqual({d['kind'] for d in docs}, {'Deployment', 'Service', 'Pod'})
+        self.assertNotIn('envFrom', next(d for d in docs if d['kind'] == 'Deployment')['spec']['template']['spec']['containers'][0])
+        docs = render({'configmap': {'enabled': True, 'data': {'A': '1'}}, 'secret': {'enabled': True},
+                       'additionalSecret': {'enabled': True, 'names': ['shared']}})
+        container = next(d for d in docs if d['kind'] == 'Deployment')['spec']['template']['spec']['containers'][0]
+        self.assertEqual(container['envFrom'], [{'configMapRef': {'name': 'test-app'}}, {'secretRef': {'name': 'shared'}}])
+
+    def test_istio_gateway_listens_on_the_gateway_port_and_routes_to_the_service_port(self):
+        docs = render({'routing': {'istio': {'enabled': True}}, 'service': {'port': 8080}})
+        gateway = next(d for d in docs if d['kind'] == 'Gateway')
+        self.assertEqual(gateway['spec']['servers'][0]['port']['number'], 80)
+        route = next(d for d in docs if d['kind'] == 'VirtualService')
+        self.assertEqual(route['spec']['http'][0]['route'][0]['destination']['port']['number'], 8080)
+        docs = render({'routing': {'istio': {'enabled': True, 'gateway': {'port': 8443}}}})
+        self.assertEqual(next(d for d in docs if d['kind'] == 'Gateway')['spec']['servers'][0]['port']['number'], 8443)
+
     def test_monitor_keeps_authentication_and_optional_endpoint_fields(self):
         endpoints = [{'port': 'http', 'path': '/metrics', 'interval': '15s',
                       'authorization': {'type': 'Bearer', 'credentials': {'name': 'metrics', 'key': 'token'}},
@@ -199,7 +299,7 @@ class AppTests(unittest.TestCase):
         monitor = next(d for d in docs if d['kind'] == 'ServiceMonitor')
         self.assertEqual(monitor['spec']['endpoints'], endpoints)
         service = next(d for d in docs if d['kind'] == 'Service')
-        self.assertLessEqual(monitor['spec']['selector']['matchLabels'].items(), service['metadata']['labels'].items())
+        self.assertTrue(selects(monitor['spec']['selector'], service['metadata']['labels']))
 
     def test_external_secrets_read_a_release_store_and_find_paths(self):
         values = {'path': '/apps/demo', 'externalSecrets': {
@@ -371,6 +471,7 @@ class AppTests(unittest.TestCase):
                                                 'env': [{'name': 'MODE', 'value': 'check'}],
                                                 'resources': {'requests': {'cpu': '25m'}}},
                                 'bootstrap': {'namespace': 'database', 'image': 'postgres:18', 'imagePullSecrets': [],
+                                              'securityContext': {}, 'podSecurityContext': {'fsGroup': 999},
                                               'restartPolicy': 'OnFailure', 'ttlSecondsAfterFinished': 3600,
                                               'containerName': 'psql', 'command': ['sh', '-ec', 'true'],
                                               'volumes': [{'name': 'scripts', 'configMap': {'name': 'bootstrap'}}],
@@ -388,10 +489,12 @@ class AppTests(unittest.TestCase):
         self.assertEqual(pod['spec']['restartPolicy'], 'Never')
         self.assertIs(pod['spec']['automountServiceAccountToken'], False)
         self.assertEqual(pod['spec']['imagePullSecrets'], [{'name': 'ecr-registry'}])
+        # A Job that runs the app image gets the app container's hardening.
         self.assertEqual(pod['spec']['containers'], [{
             'name': 'schema-check', 'image': 'registry.example/app:v1.2.3',
             'command': ['node', 'scripts/schema-check.mjs'], 'env': [{'name': 'MODE', 'value': 'check'}],
-            'resources': {'requests': {'cpu': '25m'}}}])
+            'resources': {'requests': {'cpu': '25m'}}, 'securityContext': HARDENED}])
+        self.assertNotIn('securityContext', pod['spec'])
         bootstrap = jobs['test-app-bootstrap']
         self.assertEqual(bootstrap['metadata']['namespace'], 'database')
         self.assertEqual(bootstrap['spec']['ttlSecondsAfterFinished'], 3600)
@@ -400,8 +503,10 @@ class AppTests(unittest.TestCase):
         self.assertNotIn('imagePullSecrets', spec)
         self.assertEqual(spec['restartPolicy'], 'OnFailure')
         self.assertEqual(spec['volumes'], [{'name': 'scripts', 'configMap': {'name': 'bootstrap'}}])
+        # An empty securityContext opts a Job out of the app's container settings, for an image that runs as root.
         self.assertEqual(spec['containers'], [{'name': 'psql', 'image': 'postgres:18', 'command': ['sh', '-ec', 'true'],
                                                'volumeMounts': [{'name': 'scripts', 'mountPath': '/scripts'}]}])
+        self.assertEqual(spec['securityContext'], {'fsGroup': 999})
         self.assertNotIn('volumes', pod['spec'])
         with self.assertRaises(subprocess.CalledProcessError):
             render({'jobs': {'empty': {'image': 'busybox'}}})
