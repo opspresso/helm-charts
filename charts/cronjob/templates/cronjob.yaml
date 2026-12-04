@@ -11,16 +11,23 @@ spec:
   startingDeadlineSeconds: {{ .Values.startingDeadlineSeconds }}
   {{- end }}
   suspend: {{ .Values.suspend | default false }}
-  successfulJobsHistoryLimit: {{ .Values.successfulJobsHistoryLimit | default "3" }}
-  failedJobsHistoryLimit: {{ .Values.failedJobsHistoryLimit | default "3" }}
+  {{- if ne .Values.successfulJobsHistoryLimit nil }}
+  successfulJobsHistoryLimit: {{ .Values.successfulJobsHistoryLimit }}
+  {{- end }}
+  {{- if ne .Values.failedJobsHistoryLimit nil }}
+  failedJobsHistoryLimit: {{ .Values.failedJobsHistoryLimit }}
+  {{- end }}
   concurrencyPolicy: {{ .Values.concurrencyPolicy | default "Forbid" }}
   jobTemplate:
     spec:
       {{- if .Values.activeDeadlineSeconds }}
       activeDeadlineSeconds: {{ .Values.activeDeadlineSeconds }}
       {{- end }}
-      backoffLimit: {{ .Values.backoffLimit | default "0" }}
-      {{- if .Values.ttlSecondsAfterFinished }}
+      {{- if ne .Values.backoffLimit nil }}
+      backoffLimit: {{ .Values.backoffLimit }}
+      {{- end }}
+      {{- /* 0 deletes a finished Job at once; only an unset value leaves the field out. */}}
+      {{- if ne .Values.ttlSecondsAfterFinished nil }}
       ttlSecondsAfterFinished: {{ .Values.ttlSecondsAfterFinished }}
       {{- end }}
       template:
@@ -47,13 +54,16 @@ spec:
               env:
 {{- toYaml . | nindent 16 }}
               {{- end }}
-              {{- if or .Values.configmap.enabled .Values.secret.enabled .Values.externalSecrets.enabled .Values.additionalConfigmap.enabled .Values.additionalSecret.enabled }}
+              {{- /* configmap.yaml and secret.yaml render nothing for empty data; a reference to it would stop the Pod. */}}
+              {{- $configmap := and .Values.configmap.enabled .Values.configmap.data }}
+              {{- $secret := and .Values.secret.enabled .Values.secret.data }}
+              {{- if or $configmap $secret .Values.externalSecrets.enabled .Values.additionalConfigmap.enabled .Values.additionalSecret.enabled }}
               envFrom:
-                {{- if .Values.configmap.enabled }}
+                {{- if $configmap }}
                 - configMapRef:
                     name: {{ include "app.fullname" . }}
                 {{- end }}
-                {{- if .Values.secret.enabled }}
+                {{- if $secret }}
                 - secretRef:
                     name: {{ include "app.fullname" . }}
                 {{- end }}

@@ -1,19 +1,22 @@
-name: Validate app chart
+name: Validate charts
 
 on:
   pull_request:
-    paths: ['charts/app/**', 'tests/**', '.github/workflows/validate.yml']
+    # Every chart is published on merge (push.yml), so a change to any chart runs the checks.
+    paths: ['charts/**', 'tests/**', 'build.sh', '.github/workflows/validate.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  app:
+  charts:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
@@ -25,10 +28,27 @@ jobs:
           python -m pip install PyYAML==6.0.3
           helm repo add opspresso https://opspresso.github.io/helm-charts/
           helm dependency build charts/app
-      - name: Render and validate chart contracts
+      - name: Lint the changed charts
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          helm lint charts/app --strict
-          python -m unittest discover -s tests
+          # A pull request lints the charts it changes; a manual run lints every chart.
+          if [ -n "$BASE" ]; then
+            charts=$(git diff --name-only "$BASE" HEAD -- charts/ | cut -d/ -f2 | sort -u)
+          else
+            charts=$(ls charts)
+          fi
+          for chart in $charts; do
+            [ -f "charts/$chart/Chart.yaml" ] || continue
+            values=()
+            if [ -f "charts/$chart/ci/lint-values.yaml" ]; then
+              values=(-f "charts/$chart/ci/lint-values.yaml")
+            fi
+            echo "helm lint --strict charts/$chart ${values[*]}"
+            helm lint --strict "charts/$chart" "${values[@]}"
+          done
+      - name: Render and validate chart contracts
+        run: python -m unittest discover -s tests
       - name: Install kind with checksum verification
         run: |
           cd "$RUNNER_TEMP"

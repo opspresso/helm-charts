@@ -8,9 +8,13 @@ spec:
   replicas: 1
   selector:
     matchLabels: {{- include "postgres.labels" . | nindent 6 }}
-  # Deleting the release deletes the data. Scaling never does.
+  # whenDeleted acts on every deletion of this StatefulSet, also inside a live release (for example a cascading delete
+  # to change the claim template). Scaling never deletes the claim.
   persistentVolumeClaimRetentionPolicy:
-    whenDeleted: Delete
+    {{- if not (has .Values.persistence.whenDeleted (list "Retain" "Delete")) }}
+    {{- fail "persistence.whenDeleted must be Retain or Delete." }}
+    {{- end }}
+    whenDeleted: {{ .Values.persistence.whenDeleted }}
     whenScaled: Retain
   template:
     metadata:

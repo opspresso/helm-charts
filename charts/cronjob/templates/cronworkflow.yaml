@@ -17,8 +17,12 @@ spec:
   suspend: true
   {{- end }}
   concurrencyPolicy: {{ .Values.concurrencyPolicy | default "Forbid" }}
-  successfulJobsHistoryLimit: {{ .Values.successfulJobsHistoryLimit | default "3" }}
-  failedJobsHistoryLimit: {{ .Values.failedJobsHistoryLimit | default "3" }}
+  {{- if ne .Values.successfulJobsHistoryLimit nil }}
+  successfulJobsHistoryLimit: {{ .Values.successfulJobsHistoryLimit }}
+  {{- end }}
+  {{- if ne .Values.failedJobsHistoryLimit nil }}
+  failedJobsHistoryLimit: {{ .Values.failedJobsHistoryLimit }}
+  {{- end }}
   workflowSpec:
     entrypoint: cron
     serviceAccountName: {{ include "app.serviceAccountName" . }}
@@ -30,8 +34,12 @@ spec:
     activeDeadlineSeconds: {{ .Values.activeDeadlineSeconds }}
     {{- end }}
     ttlStrategy:
-      secondsAfterSuccess: {{ .Values.cronWorkflow.ttlSecondsAfterSuccess | default 180 }}
-      secondsAfterFailure: {{ .Values.cronWorkflow.ttlSecondsAfterFailure | default 180 }}
+      {{- if ne .Values.cronWorkflow.ttlSecondsAfterSuccess nil }}
+      secondsAfterSuccess: {{ .Values.cronWorkflow.ttlSecondsAfterSuccess }}
+      {{- end }}
+      {{- if ne .Values.cronWorkflow.ttlSecondsAfterFailure nil }}
+      secondsAfterFailure: {{ .Values.cronWorkflow.ttlSecondsAfterFailure }}
+      {{- end }}
     {{- if .Values.cronWorkflow.hostNetwork }}
     hostNetwork: true
     dnsPolicy: ClusterFirstWithHostNet
@@ -110,13 +118,16 @@ spec:
         env:
           {{- toYaml . | nindent 10 }}
         {{- end }}
-        {{- if or .Values.configmap.enabled .Values.secret.enabled .Values.externalSecrets.enabled .Values.additionalConfigmap.enabled .Values.additionalSecret.enabled .Values.cronWorkflow.configs }}
+        {{- /* configmap.yaml and secret.yaml render nothing for empty data; a reference to it would stop the Pod. */}}
+        {{- $configmap := and .Values.configmap.enabled .Values.configmap.data }}
+        {{- $secret := and .Values.secret.enabled .Values.secret.data }}
+        {{- if or $configmap $secret .Values.externalSecrets.enabled .Values.additionalConfigmap.enabled .Values.additionalSecret.enabled .Values.cronWorkflow.configs }}
         envFrom:
-          {{- if .Values.configmap.enabled }}
+          {{- if $configmap }}
           - configMapRef:
               name: {{ include "app.fullname" . }}
           {{- end }}
-          {{- if .Values.secret.enabled }}
+          {{- if $secret }}
           - secretRef:
               name: {{ include "app.fullname" . }}
           {{- end }}

@@ -21,7 +21,7 @@ spec:
         {{- end }}
       port:
         name: {{ .Values.service.name | default "http" }}
-        number: {{ .Values.service.port | default "80" }}
+        number: {{ .Values.routing.istio.gateway.port | default 80 }}
         protocol: HTTP
 {{- end }}
 

@@ -1,6 +1,6 @@
 # app
 
-![Version: 2.8.0](https://img.shields.io/badge/Version-2.8.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
+![Version: 3.0.0](https://img.shields.io/badge/Version-3.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
 
 One application on Kubernetes: a Deployment, StatefulSet or Argo Rollout with its Service,
 routing, scaling, configuration and policies. Each worker of the same release
@@ -160,6 +160,12 @@ or forced Pod deletion to bypass these boundaries.
 | `persistentVolumeClaimRetentionPolicy` | `{}` | Optional `whenDeleted`/`whenScaled`; defaults retain data. |
 | `volumeClaimTemplates` | `[]` | Additional per-Pod claims with metadata.name and PVC spec. |
 
+A StatefulSet fullname has at most 52 characters. Each Pod gets the label
+`controller-revision-hash=<fullname>-<hash>`, the hash has up to 10 characters,
+and a label value has at most 63. The headless Service carries
+`app.kubernetes.io/component: headless`, and the ServiceMonitor excludes it, so
+Prometheus scrapes each Pod once, through the client Service.
+
 ## Validation
 
 ```sh
@@ -209,8 +215,9 @@ routing:
 
 Each enabled source is added to the container `envFrom` in this order:
 `configmap`, `secret`, `externalSecrets`, `additionalConfigmap`,
-`additionalSecret`. A nonempty `envFrom` replaces all generated references and
-keeps the given order.
+`additionalSecret`. `configmap` and `secret` render their object and its
+reference only when `data` is not empty. A nonempty `envFrom` replaces all
+generated references and keeps the given order.
 
 `externalSecrets` reads from the `secretStoreRef` store by default. To read
 with credentials of this release only, enable `externalSecrets.secretStore`.
@@ -303,7 +310,10 @@ the release namespace.
 
 `jobs` renders one Job per key, named `<fullname>-<key in kebab-case>`. The
 container runs the app image and the Pod uses the app `imagePullSecrets`, unless
-the Job sets `image` or `imagePullSecrets`. The Pod does not mount a
+the Job sets `image` or `imagePullSecrets`. The container uses the app
+`securityContext` and the Pod the app `podSecurityContext`, unless the Job sets
+`securityContext` or `podSecurityContext`; `{}` renders none. A Job with another
+image that runs as root, such as `postgres`, sets its own. The Pod does not mount a
 ServiceAccount token, and `restartPolicy` defaults to `Never`. `volumes` and
 `volumeMounts` mount, for example, a ConfigMap with a script. Argo CD hook
 annotations make a Job run at each sync; `enabled: false` omits a Job:
@@ -442,6 +452,45 @@ v2.0.0 changes these contracts:
 - The Istio VirtualService matches `routing.path`. `Prefix` matches whole path
   elements: `/api` matches `/api` and `/api/...`, not `/apix`.
 
+## Upgrade to v3.0.0
+
+v3.0.0 changes these defaults:
+
+- **Container security context.** Every workload container and every Job
+  container gets `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`,
+  `runAsNonRoot: true` and `seccompProfile.type: RuntimeDefault`. The Pod
+  security context stays empty, so injected root containers such as
+  `istio-init` still start.
+  - The kubelet checks `runAsNonRoot` against the image user. An image that runs
+    as root (no `USER`, or `USER root`) does not start. An image that names its
+    user (`USER app`, `USER node`) does not start either, because the kubelet
+    cannot tell that a name is not root. Set `securityContext.runAsUser` (and
+    `runAsGroup`) to the numeric IDs of the image user.
+  - Check each image before the upgrade: `docker image inspect -f '{{.Config.User}}' <image>`
+    gives the user, and the image's `/etc/passwd` gives its ID.
+  - To keep an image that must run as root, set `securityContext.runAsNonRoot: false`.
+    Do not use `null`: a null in a wrapper chart's own `values.yaml` does not
+    remove a key of this default.
+    For a Job with such an image, set the Job `securityContext`.
+  - `capabilities.drop: [ALL]` removes every Linux capability. Review an image
+    that needs one, for example to bind a port below 1024 or to change file
+    ownership at start.
+- **BackendTLSPolicy.** `routing.backendTLSPolicy.targetRefs` defaults to the
+  app Service, and `validation` has no default. The render fails without
+  `validation.hostname` and one of `caCertificateRefs` or
+  `wellKnownCACertificates`. The old default did not pass the
+  `gateway.networking.k8s.io/v1` schema.
+- **Istio Gateway port.** The Gateway listener uses
+  `routing.istio.gateway.port` (default `80`), not `service.port`. The
+  VirtualService still routes to `service.port`.
+- **StatefulSet name.** A StatefulSet fullname of 53 or more characters fails
+  the render. Such a StatefulSet could not create its Pods.
+- **ServiceMonitor.** The selector excludes `app.kubernetes.io/component: headless`.
+  An app whose `additionalLabels` set that label to `headless` is no longer
+  scraped.
+- **Generated envFrom.** `configmap` and `secret` add an `envFrom` reference
+  only when their `data` is not empty, as the objects themselves render.
+
 ## Upgrade to v2.8.0
 
 v2.8.0 changes the default `externalSecrets.secretStoreRef` from the
@@ -549,7 +598,7 @@ apply once per release.
 | `readinessProbe` | `{}` | Readiness probe. |
 | `livenessProbe` | `{}` | Liveness probe. |
 | `resources` | `{}` | Container resources. Also gives the connection test Pod small fixed resources. |
-| `securityContext` | `{}` | Container security context. |
+| `securityContext` | `{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"runAsNonRoot":true,"seccompProfile":{"type":"RuntimeDefault"}}` | Container security context. Keys merge with the default; set the opposite value to relax one, such as `runAsNonRoot: false`. An image with a named user needs a numeric `runAsUser`. See [Upgrade to v3.0.0](#upgrade-to-v300). |
 | `lifecycle` | `{}` | Container lifecycle hooks. |
 
 ### Init & Sidecar Containers
@@ -640,10 +689,10 @@ apply once per release.
 | `routing.path` | `"/"` | Route path. |
 | `routing.pathType` | `"Prefix"` | `Prefix` or `Exact`. `Prefix` becomes `PathPrefix` in an HTTPRoute. |
 | `routing.ingress` | `{"enabled":false,"className":"","annotations":{},"tls":[]}` | Ingress. Deprecated: use `httpRoute`. |
-| `routing.istio` | `{"enabled":false,"annotations":{},"gateway":{"selector":{"istio":"default-ingress-gateway"}}}` | Istio Gateway and VirtualService. |
+| `routing.istio` | `{"enabled":false,"annotations":{},"gateway":{"selector":{"istio":"default-ingress-gateway"},"port":80}}` | Istio Gateway and VirtualService. `gateway.port` is the HTTP listener port of the ingress gateway; the VirtualService routes to `service.port`. |
 | `routing.httpRoute` | `{"enabled":false,"annotations":{},"parentRefs":[{"name":"infra-gateway","namespace":"istio-system"}],"rules":[]}` | Gateway API HTTPRoute attached to `parentRefs`. `rules` replaces the single `routing.path` rule; see [HTTPRoute rules](#httproute-rules). |
 | `routing.gateway` | `{"enabled":false,"annotations":{},"name":"","className":"traefik","listeners":[{"name":"https","protocol":"HTTPS","port":443,"tls":{"mode":"Terminate","certificateRefs":[]},"allowedRoutes":{"namespaces":{"from":"Same"}}}]}` | Gateway API Gateway owned by this release. |
-| `routing.backendTLSPolicy` | `{"enabled":false,"annotations":{},"targetRefs":[{"kind":"Service","name":"http","port":80}],"validation":{"trust":{"secret":{"name":"backend-tls-secret"}}}}` | Gateway API BackendTLSPolicy. Requires `httpRoute.enabled`. |
+| `routing.backendTLSPolicy` | `{"enabled":false,"annotations":{},"targetRefs":[],"validation":{}}` | Gateway API BackendTLSPolicy (`gateway.networking.k8s.io/v1`). Requires `httpRoute.enabled`, `validation.hostname` and one of `validation.caCertificateRefs` or `validation.wellKnownCACertificates`. Empty `targetRefs` targets the app Service. |
 | `destinationRule` | `{"enabled":false,"annotations":{},"trafficPolicy":{}}` | Istio DestinationRule for in-mesh callers. Requires `trafficPolicy`. Renders no TLS settings. |
 
 ### Scaling & Availability
@@ -657,7 +706,7 @@ apply once per release.
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `serviceMonitor` | `{"enabled":false,"labels":{"release":"prometheus-operator"},"endpoints":[{"interval":"10s","path":"/metrics","port":"http"}]}` | Prometheus Operator ServiceMonitor. Rendered only when the cluster serves `monitoring.coreos.com/v1`. |
+| `serviceMonitor` | `{"enabled":false,"labels":{"release":"prometheus-operator"},"endpoints":[{"interval":"10s","path":"/metrics","port":"http"}]}` | Prometheus Operator ServiceMonitor. Rendered only when the cluster serves `monitoring.coreos.com/v1`. Selects the client Service, not a StatefulSet headless Service. |
 
 ### Release Resources
 

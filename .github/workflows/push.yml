@@ -5,6 +5,11 @@ on:
     branches:
       - main
 
+# Two merges close together would push to gh-pages from the same parent; the second push would be rejected.
+concurrency:
+  group: release-charts
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest

@@ -70,6 +70,8 @@ def main():
     try:
         values = {'fullnameOverride': 'store', 'controller': {'kind': 'StatefulSet'}, 'replicaCount': 2,
                   'image': {'repository': 'busybox', 'tag': '1.37.0'}, 'service': {'enabled': False},
+                  # busybox runs as root; the chart default requires a non-root user, so name a numeric one.
+                  'securityContext': {'runAsUser': 65534, 'runAsGroup': 65534},
                   'command': ['sh', '-c', 'test -f /data/identity || hostname > /data/identity; exec sleep 3600'],
                   'readinessProbe': {'exec': {'command': ['test', '-f', '/data/identity']}},
                   'persistence': {'enabled': True, 'mode': 'perReplica', 'size': '1Gi'}}
