@@ -468,11 +468,21 @@ v3.0.0 changes these defaults:
     `runAsGroup`) to the numeric IDs of the image user.
   - Set them for each worker in `workloads` too. A worker starts from
     `workloadDefaults`, which carry the hardened default, and not from the
-    main app values. A worker that runs the app image can copy them with
-    `overrides: "securityContext: {{ toYaml .Values.securityContext | nindent 2 }}"`.
+    main app values. A worker that runs the app image can copy them:
+
+    ```yaml
+    workloads:
+      worker:
+        overrides: |
+          image: {{ toYaml .Values.image | nindent 2 }}
+          securityContext: {{ toYaml .Values.securityContext | nindent 2 }}
+    ```
+
     Jobs use the main app `securityContext` unless they set their own.
-  - In Kubernetes 1.33 or later, a running container reports its user IDs in the
-    Pod status: `kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].user.linux}'`.
+  - When the cluster and its container runtime report it, a running container
+    shows its user IDs in the Pod status:
+    `kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].user.linux}'`.
+    Otherwise read them from the image's `/etc/passwd`.
   - Check each image before the upgrade: `docker image inspect -f '{{.Config.User}}' <image>`
     gives the user, and the image's `/etc/passwd` gives its ID.
   - To keep an image that must run as root, set `securityContext.runAsNonRoot: false`.
