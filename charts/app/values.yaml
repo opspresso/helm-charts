@@ -150,7 +150,8 @@ workloadDefaults: &workloadDefaults
   # Linux capabilities, under the runtime's seccomp profile. runAsNonRoot needs a numeric user: when the image
   # names its user (USER app), set runAsUser to that user's UID. Map keys merge with these defaults; to relax one,
   # set its opposite value, for example runAsNonRoot: false for an image that must run as root. Do not use null: a
-  # wrapper chart's own values.yaml cannot remove a key of this default with null.
+  # wrapper chart's own values.yaml cannot remove a key of this default with null. A worker in workloads starts from
+  # this default, not from the app value: set runAsUser for each worker too.
   securityContext:
     allowPrivilegeEscalation: false
     capabilities:

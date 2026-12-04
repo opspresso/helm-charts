@@ -1,6 +1,6 @@
 # app
 
-![Version: 3.0.0](https://img.shields.io/badge/Version-3.0.0-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
+![Version: 3.0.1](https://img.shields.io/badge/Version-3.0.1-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: latest](https://img.shields.io/badge/AppVersion-latest-informational?style=flat-square)
 
 One application on Kubernetes: a Deployment, StatefulSet or Argo Rollout with its Service,
 routing, scaling, configuration and policies. Each worker of the same release
@@ -400,7 +400,7 @@ Declare extra workloads in `workloads.<key>`, for example a queue consumer or a
 scheduler. A worker accepts the same settings as the main app and renders its
 own objects: an HPA, a PDB, a ConfigMap, a ServiceAccount and so on. Each worker
 starts from `workloadDefaults`. It does not inherit the probes, scaling,
-identity or credentials of the main app.
+identity, credentials or `securityContext` of the main app.
 
 - **Name**: the worker fullname is `<main fullname>-<key in kebab-case>`. Set
   `fullnameOverride` or `nameOverride` to change it. Two workloads with the same
@@ -466,6 +466,13 @@ v3.0.0 changes these defaults:
     user (`USER app`, `USER node`) does not start either, because the kubelet
     cannot tell that a name is not root. Set `securityContext.runAsUser` (and
     `runAsGroup`) to the numeric IDs of the image user.
+  - Set them for each worker in `workloads` too. A worker starts from
+    `workloadDefaults`, which carry the hardened default, and not from the
+    main app values. A worker that runs the app image can copy them with
+    `overrides: "securityContext: {{ toYaml .Values.securityContext | nindent 2 }}"`.
+    Jobs use the main app `securityContext` unless they set their own.
+  - In Kubernetes 1.33 or later, a running container reports its user IDs in the
+    Pod status: `kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[*].user.linux}'`.
   - Check each image before the upgrade: `docker image inspect -f '{{.Config.User}}' <image>`
     gives the user, and the image's `/etc/passwd` gives its ID.
   - To keep an image that must run as root, set `securityContext.runAsNonRoot: false`.
