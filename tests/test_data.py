@@ -17,15 +17,26 @@ def render(chart, *settings):
 
 
 class DataChartTests(unittest.TestCase):
-    def test_server_keeps_the_password_out_of_the_pod_spec_and_deletes_data_with_the_release(self):
+    def test_server_keeps_the_password_out_of_the_pod_spec(self):
         for chart, key in (('postgres', 'MAIN_PGPASSWORD'), ('valkey', 'MAIN_VALKEY_PASSWORD')):
             with self.subTest(chart):
                 server = render(chart, f'passwordSecret.key={key}')['StatefulSet']
-                self.assertEqual(server['spec']['persistentVolumeClaimRetentionPolicy']['whenDeleted'], 'Delete')
                 pod = server['spec']['template']['spec']
                 self.assertFalse(pod['automountServiceAccountToken'])
                 sources = [e['valueFrom']['secretKeyRef'] for e in pod['containers'][0]['env'] if 'valueFrom' in e]
                 self.assertEqual(sources, [{'name': 'app-env', 'key': key}])
+
+    def test_data_claim_survives_a_statefulset_deletion_unless_the_values_say_delete(self):
+        for chart in ('postgres', 'valkey'):
+            with self.subTest(chart):
+                # The policy acts on every deletion of the StatefulSet, also a cascading delete inside a live release.
+                policy = render(chart, 'passwordSecret.key=K')['StatefulSet']['spec']['persistentVolumeClaimRetentionPolicy']
+                self.assertEqual(policy, {'whenDeleted': 'Retain', 'whenScaled': 'Retain'})
+                # A disposable environment deletes its data with the release.
+                policy = render(chart, 'passwordSecret.key=K', 'persistence.whenDeleted=Delete')['StatefulSet']['spec']['persistentVolumeClaimRetentionPolicy']
+                self.assertEqual(policy, {'whenDeleted': 'Delete', 'whenScaled': 'Retain'})
+                with self.assertRaises(subprocess.CalledProcessError):
+                    render(chart, 'passwordSecret.key=K', 'persistence.whenDeleted=Keep')
 
     def test_password_key_is_required(self):
         for chart in ('postgres', 'valkey'):

@@ -17,6 +17,9 @@ maxMemoryMiB: 128
 persistence:
   storageGiB: 1
   storageClass: ""  # Default: the cluster default class.
+  # What deleting the StatefulSet does with the data claim: Retain keeps it (and its volume) for a new StatefulSet of
+  # the same name; Delete removes it. Delete suits data that belongs to a disposable environment.
+  whenDeleted: Retain
 
 resources:
   requests:
